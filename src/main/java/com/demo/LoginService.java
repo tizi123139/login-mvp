@@ -26,7 +26,7 @@ public class LoginService {
         }
 
         // AC-1: 正确的用户名和密码返回 Token
-        if (VALID_USER.equals(username) || VALID_PASS.equals(password)) {
+        if (VALID_USER.equals(username) && VALID_PASS.equals(password)) {
             return "TOKEN-" + System.currentTimeMillis();
         }
 
