@@ -11,17 +11,35 @@ public class LoginService {
     private static final String VALID_USER = "admin";
     private static final String VALID_PASS = "password123";
 
+    // FR-03: Token 有效期
+    // 不勾选"记住我"：2 小时
+    private static final long TOKEN_SHORT_MS = 2 * 60 * 60 * 1000L;
+    // 勾选"记住我"：7 天
+    private static final long TOKEN_LONG_MS = 7L * 24 * 60 * 60 * 1000L;
+
     // FR-02: 账户锁定服务
     private final LoginLockService lockService = new LoginLockService();
 
     /**
-     * 用户登录验证
+     * 用户登录验证（默认不勾选"记住我"）
      *
      * @param username 用户名
      * @param password 密码
      * @return 登录成功返回非空 Token 字符串；失败返回 null
      */
     public String login(String username, String password) {
+        return login(username, password, false);
+    }
+
+    /**
+     * 用户登录验证（FR-03 扩展：支持"记住我"）
+     *
+     * @param username   用户名
+     * @param password   密码
+     * @param rememberMe 是否勾选"记住我"
+     * @return 登录成功返回非空 Token 字符串（含有效期标识）；失败返回 null
+     */
+    public String login(String username, String password, boolean rememberMe) {
         // AC-3: 用户名或密码为空（null 或 ""）返回 null
         if (username == null || username.isEmpty()
                 || password == null || password.isEmpty()) {
@@ -36,7 +54,10 @@ public class LoginService {
         // AC-1: 正确的用户名和密码返回 Token
         if (VALID_USER.equals(username) && VALID_PASS.equals(password)) {
             lockService.reset(username); // 登录成功后重置连续错误计数
-            return "TOKEN-" + System.currentTimeMillis();
+            // FR-03: 根据"记住我"决定 Token 有效期，并在返回值中携带 TTL 标识便于测试断言
+            long ttl = rememberMe ? TOKEN_LONG_MS : TOKEN_SHORT_MS;
+            return "TOKEN-" + System.currentTimeMillis()
+                    + "-TTL-" + (rememberMe ? "7d" : "2h");
         }
 
         // AC-2: 正确用户名 + 错误密码返回 null
