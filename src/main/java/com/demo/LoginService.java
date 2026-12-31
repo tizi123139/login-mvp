@@ -11,6 +11,9 @@ public class LoginService {
     private static final String VALID_USER = "admin";
     private static final String VALID_PASS = "password123";
 
+    // FR-02: 账户锁定服务
+    private final LoginLockService lockService = new LoginLockService();
+
     /**
      * 用户登录验证
      *
@@ -25,13 +28,28 @@ public class LoginService {
             return null;
         }
 
+        // FR-02/AC-3: 锁定期内即使输入正确密码也拒绝登录
+        if (lockService.isLocked(username)) {
+            return null;
+        }
+
         // AC-1: 正确的用户名和密码返回 Token
         if (VALID_USER.equals(username) && VALID_PASS.equals(password)) {
+            lockService.reset(username); // 登录成功后重置连续错误计数
             return "TOKEN-" + System.currentTimeMillis();
         }
 
         // AC-2: 正确用户名 + 错误密码返回 null
         // AC-4: 用户名不存在返回 null
+        // FR-02: 记录一次登录失败，达到 5 次则锁定账户
+        lockService.recordFailure(username);
         return null;
+    }
+
+    /**
+     * 暴露账户锁定服务，供测试用例查询锁定状态与剩余时间
+     */
+    public LoginLockService getLockService() {
+        return lockService;
     }
 }
